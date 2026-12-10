@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>AOS 仿真场景导航</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f2f0ea;
+            color: #2b2b2b;
+        }
+        .wrap {
+            width: 100%;
+            max-width: 880px;
+            padding: 32px;
+        }
+        h1 {
+            font-size: 26px;
+            margin: 0 0 8px;
+        }
+        p.sub {
+            color: #6b6b6b;
+            margin: 0 0 28px;
+        }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+        a.card {
+            display: block;
+            padding: 24px;
+            background: #fff;
+            border-radius: 14px;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        a.card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+        .card h2 {
+            margin: 0 0 6px;
+            font-size: 18px;
+        }
+        .card span {
+            color: #6b6b6b;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>AOS 无人机低空目标搜索 · 仿真场景</h1>
+        <p class="sub">三个对照背景版本，点击进入对应场景。</p>
+        <div class="cards">
+            <a class="card" href="bare/">
+                <h2>干枯裸枝</h2>
+                <span>落叶后裸露枝干，冬季林地背景</span>
+            </a>
+            <a class="card" href="leaf/">
+                <h2>常绿阔叶</h2>
+                <span>郁闭度较高的阔叶林地背景</span>
+            </a>
+            <a class="card" href="desert/">
+                <h2>均质荒漠</h2>
+                <span>无树沙地背景，低纹理干扰</span>
+            </a>
+        </div>
+    </div>
+</body>
+
+</html>

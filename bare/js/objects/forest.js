@@ -26,6 +26,18 @@ class Forest {
         this.markerHighlightRed = false;
         this.spherePosition = { x: 0, z: 0 };
 
+        // natural terrain relief: random undulation capped at 15 degrees of slope
+        this.terrain = {
+            seed: 20261102 + index * 997,
+            octaves: [
+                { wavelength: 90, amplitude: 7.0 },
+                { wavelength: 38, amplitude: 1.4 },
+                { wavelength: 16, amplitude: 0.28 }
+            ],
+            maxSlopeTan: Math.tan(rad(15))
+        };
+        this.terrainScale = this.computeTerrainScale();
+
         this.workers = getWorkers();
         this.workersSubscriber = [];
 
@@ -232,9 +244,85 @@ class Forest {
         this.workersSubscriber.push(callback);
     }
 
+    terrainNoise(x, z) {
+        const xi = Math.floor(x);
+        const zi = Math.floor(z);
+        const xf = x - xi;
+        const zf = z - zi;
+        const u = xf * xf * (3 - 2 * xf);
+        const v = zf * zf * (3 - 2 * zf);
+        const seed = this.terrain.seed * 0.013;
+        const lattice = (i, j) => {
+            const value = Math.sin(i * 127.1 + j * 311.7 + seed) * 43758.5453;
+            return (value - Math.floor(value)) * 2 - 1;
+        };
+        const a = lattice(xi, zi);
+        const b = lattice(xi + 1, zi);
+        const c = lattice(xi, zi + 1);
+        const d = lattice(xi + 1, zi + 1);
+        return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+    }
+
+    terrainRaw(x, z) {
+        let height = 0;
+        this.terrain.octaves.forEach((octave) => {
+            height += this.terrainNoise(x / octave.wavelength, z / octave.wavelength) * octave.amplitude;
+        });
+        return height;
+    }
+
+    computeTerrainScale() {
+        // shrink the whole height field so that no local slope exceeds the 15 degree cap
+        const range = this.outerSize / 2 + 10;
+        const steps = 80;
+        const cell = (range * 2) / steps;
+        let maxGradient = 0;
+        for (let i = 0; i <= steps; i++) {
+            for (let j = 0; j <= steps; j++) {
+                const x = -range + i * cell;
+                const z = -range + j * cell;
+                const height = this.terrainRaw(x, z);
+                const gx = (this.terrainRaw(x + cell, z) - height) / cell;
+                const gz = (this.terrainRaw(x, z + cell) - height) / cell;
+                maxGradient = Math.max(maxGradient, Math.hypot(gx, gz));
+            }
+        }
+        if (!Number.isFinite(maxGradient) || maxGradient <= 0) {
+            return 1;
+        }
+        return Math.min(1, this.terrain.maxSlopeTan / maxGradient);
+    }
+
+    terrainHeight(x, z) {
+        return this.terrainRaw(x, z) * this.terrainScale;
+    }
+
     getGround(size) {
-        const geometry = new THREE.PlaneGeometry();
+        // keep a fixed 5 m vertex spacing so the central plot and the outer ring share the same grid
+        const segments = Math.max(8, Math.round(size / 5));
+        const geometry = new THREE.PlaneGeometry(1, 1, segments, segments);
         geometry.rotateX(rad(90));
+
+        const position = geometry.attributes.position;
+        const normal = geometry.attributes.normal;
+        const step = size / segments;
+        const normalVector = new THREE.Vector3();
+
+        for (let i = 0; i < position.count; i++) {
+            const worldX = position.getX(i) * size;
+            const worldZ = position.getZ(i) * size;
+            position.setY(i, this.terrainHeight(worldX, worldZ));
+
+            // normal of the height field, expressed in the unscaled plane space
+            const dx = (this.terrainHeight(worldX + step, worldZ) - this.terrainHeight(worldX - step, worldZ)) / (2 * step);
+            const dz = (this.terrainHeight(worldX, worldZ + step) - this.terrainHeight(worldX, worldZ - step)) / (2 * step);
+            normalVector.set(-dx, 1, -dz).normalize();
+            normal.setXYZ(i, normalVector.x, normalVector.y, normalVector.z);
+        }
+
+        position.needsUpdate = true;
+        normal.needsUpdate = true;
+        geometry.computeBoundingSphere();
 
         const ground = new THREE.Mesh(geometry, this.groundMaterial);
         ground.scale.set(size, 1, size);
@@ -375,11 +463,13 @@ class Forest {
                     }
 
                     // tree position
+                    const treePosition = this.treePositions[tree.index];
+                    const treeGroundY = this.terrainHeight(treePosition.x, treePosition.z);
                     treeGroup.scale.multiplyScalar(3);
                     treeGroup.position.set(
-                        this.treePositions[tree.index].x,
-                        this.treePositions[tree.index].y,
-                        this.treePositions[tree.index].z
+                        treePosition.x,
+                        treeGroundY + treePosition.y,
+                        treePosition.z
                     );
                     treeGroup.rotateY(rad(randomInt(0, 360, tree.index)));
 
@@ -593,7 +683,7 @@ class Forest {
         const bounds = this.getMoveBounds();
         position.x = clamp(position.x, bounds.min, bounds.max);
         position.z = clamp(position.z, bounds.min, bounds.max);
-        position.y = 1.0;
+        position.y = this.terrainHeight(position.x, position.z) + 1.0;
         return position;
     }
 

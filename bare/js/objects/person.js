@@ -62,7 +62,11 @@ class Person {
     setPosition(position, direction) {
         this.lastPosition = position;
         this.lastDirection = direction;
-        this.person.position.set(position.x, 1.0, position.z);
+        this.person.position.set(
+            position.x,
+            this.forest.terrainHeight(position.x, position.z) + 1.0,
+            position.z
+        );
     }
 
     async animate() {
@@ -70,7 +74,10 @@ class Person {
     }
 
     async update() {
-        this.person.position.y = 1.0;
+        this.person.position.y = this.forest.terrainHeight(
+            this.person.position.x,
+            this.person.position.z
+        ) + 1.0;
     }
 
     async clear() {

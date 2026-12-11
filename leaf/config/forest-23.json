@@ -63,11 +63,11 @@
     },
     "material": {
         "color": {
-            "tree": "0x613615",
-            "twig": "0x557755",
-            "ground": "0xd2a466",
+            "tree": "0x2d1d10",
+            "twig": "0x42a442",
+            "ground": "0x559151",
             "plane": "0xffffff",
-            "person": "0x808080",
+            "person": "0x639553",
             "background": "0x87ceeb"
         }
     },

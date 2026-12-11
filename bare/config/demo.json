@@ -72,9 +72,9 @@
     },
     "material": {
         "color": {
-            "tree": "0x613615",
+            "tree": "0x48240c",
             "twig": "0x557755",
-            "ground": "0xd2a466",
+            "ground": "0xb3b3b3",
             "plane": "0xffffff",
             "person": "0x808080",
             "background": "0x87ceeb"

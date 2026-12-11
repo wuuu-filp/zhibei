@@ -42,7 +42,7 @@ class Forest {
         this.workersSubscriber = [];
 
         this.groundMaterial = new THREE.MeshLambertMaterial({
-            color: 0xd2a466,
+            color: 0xb3b3b3,
             side: THREE.DoubleSide,
             map: this.createAutumnGroundTexture()
         });
